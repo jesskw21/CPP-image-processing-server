@@ -26,6 +26,22 @@ target_link_libraries(face_server
         Threads::Threads
 )
 
+# ── Integration test ──────────────────────────────────────────────────────────
+add_executable(test_integration
+    test_integration.cpp
+    FrameProcessor.cpp
+    TcpServer.cpp
+)
+
+target_include_directories(test_integration PRIVATE ${OpenCV_INCLUDE_DIRS})
+
+target_link_libraries(test_integration
+    PRIVATE
+        ${OpenCV_LIBS}
+        Boost::headers
+        Threads::Threads
+)
+
 # Release build gives ~2-3× speed vs Debug for cascade detection.
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)

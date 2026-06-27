@@ -32,7 +32,7 @@ public:
         std::unique_lock<std::mutex> lk(mu_);
         if (!cv_.wait_for(lk, timeout, [this]{ return !q_.empty() || shutdown_; }))
             return std::nullopt;
-        if (shutdown_ && q_.empty()) return std::nullopt;
+        if (shutdown_) return std::nullopt;
         std::optional<PooledBuffer> result{ std::move(q_.front()) };
         q_.pop();
         return result;
