@@ -64,7 +64,7 @@ int main(int argc, char* argv[]) {
     capture.start();
 
     std::cout << "[main] Pipeline running. Connect to port " << port
-              << " to receive detection JSON. Press Ctrl+C to quit.\n";
+              << " to receive detection JSON. Press Ctrl+C to quit." << std::endl;
 
     while (g_running)
         std::this_thread::sleep_for(std::chrono::milliseconds(200));

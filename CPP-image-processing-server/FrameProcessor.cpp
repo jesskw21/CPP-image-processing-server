@@ -10,7 +10,7 @@ FrameProcessor::FrameProcessor(FrameQueue& queue,
 {
     if (!cascade_.load(cascadePath))
         throw std::runtime_error("Failed to load cascade: " + cascadePath);
-    std::cout << "[FrameProcessor] Loaded cascade from " << cascadePath << "\n";
+    std::cout << "[FrameProcessor] Loaded cascade from " << cascadePath << "\n" << std::flush;
 }
 
 FrameProcessor::~FrameProcessor() { stop(); }

@@ -30,14 +30,14 @@ void RtspCapture::captureLoop() {
         cap.open(url_, cv::CAP_FFMPEG);
 
     if (!cap.isOpened()) {
-        std::cerr << "[RtspCapture] Failed to open: " << url_ << "\n";
+        std::cerr << "[RtspCapture] Failed to open: " << url_ << "\n" << std::flush;
         running_ = false;
         return;
     }
 
     width_  = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH));
     height_ = static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT));
-    std::cout << "[RtspCapture] Stream opened " << width_ << "x" << height_ << "\n";
+    std::cout << "[RtspCapture] Stream opened " << width_ << "x" << height_ << "\n" << std::flush;
 
     const std::size_t needed = static_cast<std::size_t>(width_ * height_ * 3);
     if (needed > pool_.bufferSize()) {
@@ -57,8 +57,7 @@ void RtspCapture::captureLoop() {
 
         PooledBuffer buf(pool_, block, height_, width_, CV_8UC3);
         if (!cap.read(buf.mat())) {
-            // Stream ended or dropped frame — brief back-off then retry.
-            pool_.release(block);
+            // buf destructor returns block to pool automatically.
             std::this_thread::sleep_for(std::chrono::milliseconds(30));
             continue;
         }
