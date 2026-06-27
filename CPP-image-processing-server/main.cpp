@@ -4,10 +4,12 @@
 #include "FrameProcessor.hpp"
 #include "TcpServer.hpp"
 
+#include <opencv2/highgui.hpp>
 #include <boost/asio.hpp>
 #include <iostream>
 #include <csignal>
 #include <atomic>
+#include <mutex>
 #include <thread>
 
 // ── Configuration ─────────────────────────────────────────────────────────────
@@ -50,24 +52,50 @@ int main(int argc, char* argv[]) {
     // Run io_context on a dedicated thread so it never blocks capture/detection.
     std::thread ioThread([&ioc]{ ioc.run(); });
 
+    // ── Shared display frame (written by processor thread, read by main) ─────
+    cv::Mat  displayFrame;
+    std::mutex displayMu;
+    bool hasFrame = false;
+
     // ── Detection callback ────────────────────────────────────────────────────
-    // Called from the processor thread; broadcasts results to all TCP clients.
     auto onDetection = [&server](DetectionResult result) {
         server.broadcast(result);
     };
 
+    // ── Display callback — just stash the annotated frame for the main thread ─
+    auto onDisplay = [&](cv::Mat frame) {
+        std::lock_guard<std::mutex> lk(displayMu);
+        displayFrame = std::move(frame);
+        hasFrame = true;
+    };
+
     // ── Pipeline ─────────────────────────────────────────────────────────────
-    FrameProcessor processor(queue, cascadePath, std::move(onDetection));
+    FrameProcessor processor(queue, cascadePath,
+                             std::move(onDetection), std::move(onDisplay));
     RtspCapture    capture(streamUrl, pool, queue);
 
     processor.start();
     capture.start();
 
-    std::cout << "[main] Pipeline running. Connect to port " << port
-              << " to receive detection JSON. Press Ctrl+C to quit." << std::endl;
+    std::cout << "[main] Pipeline running. Preview window open. Press Q or Ctrl+C to quit." << std::endl;
 
-    while (g_running)
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    cv::namedWindow("Face Detection", cv::WINDOW_AUTOSIZE);
+
+    // Main thread owns the imshow/waitKey calls (macOS UI requirement).
+    while (g_running) {
+        {
+            std::lock_guard<std::mutex> lk(displayMu);
+            if (hasFrame) {
+                cv::imshow("Face Detection", displayFrame);
+                hasFrame = false;
+            }
+        }
+        // waitKey pumps the GUI event loop; 'q' or 'Q' quits.
+        int key = cv::waitKey(1);
+        if (key == 'q' || key == 'Q') g_running = false;
+    }
+
+    cv::destroyAllWindows();
 
     // ── Teardown (reverse start order) ───────────────────────────────────────
     capture.stop();

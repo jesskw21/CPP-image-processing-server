@@ -5,8 +5,9 @@
 
 FrameProcessor::FrameProcessor(FrameQueue& queue,
                                 const std::string& cascadePath,
-                                DetectionCallback  cb)
-    : queue_(queue), cb_(std::move(cb))
+                                DetectionCallback  cb,
+                                DisplayCallback    displayCb)
+    : queue_(queue), cb_(std::move(cb)), displayCb_(std::move(displayCb))
 {
     if (!cascade_.load(cascadePath))
         throw std::runtime_error("Failed to load cascade: " + cascadePath);
@@ -59,6 +60,18 @@ void FrameProcessor::processLoop() {
 
         auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()).count();
+
+        // Draw bounding boxes and FPS on a copy for the preview window.
+        if (displayCb_) {
+            cv::Mat annotated = frame->mat().clone();
+            for (const auto& r : faces)
+                cv::rectangle(annotated, r, cv::Scalar(0, 255, 0), 2);
+            std::string label = "Faces: " + std::to_string(faces.size())
+                              + "  FPS: " + std::to_string(static_cast<int>(fps));
+            cv::putText(annotated, label, {8, 28},
+                        cv::FONT_HERSHEY_SIMPLEX, 0.8, {0, 255, 0}, 2);
+            displayCb_(std::move(annotated));
+        }
 
         if (cb_) cb_({ static_cast<int64_t>(ms), std::move(faces), fps });
     }

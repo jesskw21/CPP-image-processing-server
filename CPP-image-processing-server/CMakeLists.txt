@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ── Dependencies ──────────────────────────────────────────────────────────────
-find_package(OpenCV REQUIRED COMPONENTS core imgproc objdetect videoio)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc objdetect videoio highgui)
 find_package(Boost REQUIRED)
 find_package(Threads REQUIRED)
 
